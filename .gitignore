@@ -9,3 +9,6 @@ calistir/
 *.o
 *.pdb
 .vs/
+
+# Yerel ayarlar
+.claude/

@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>3B Dinozor Sahnesi</title>
+<meta name="description" content="OpenGL ile yazılmış, tarayıcıda oynanan 3B T-Rex sahnesi">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #2a1620; }
+  body {
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: #fbe9d4; -webkit-user-select: none; user-select: none; touch-action: none;
+  }
+  canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+
+  .panel {
+    position: fixed; background: rgba(22, 10, 18, .62); border: 1px solid rgba(255, 214, 170, .16);
+    border-radius: 12px; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  }
+  #yardim { top: 14px; left: 14px; padding: 14px 16px 12px; width: 288px; }
+  #yardim h1 { margin: 0 0 2px; font-size: 16px; letter-spacing: .02em; }
+  #yardim .alt { margin: 0 0 10px; font-size: 12px; opacity: .7; }
+  #yardim table { border-collapse: collapse; width: 100%; }
+  #yardim td { padding: 2.5px 0; vertical-align: top; }
+  #yardim td:first-child { white-space: nowrap; padding-right: 10px; width: 1%; }
+  kbd {
+    display: inline-block; min-width: 22px; padding: 1px 6px; margin: 0 1px; text-align: center;
+    font: 600 11.5px/18px ui-monospace, Consolas, monospace; color: #2a1620;
+    background: #fbe3c4; border-radius: 4px; box-shadow: 0 2px 0 #b9805c;
+  }
+  .isiklar { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .isik {
+    display: flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: 999px;
+    border: 1px solid rgba(255, 214, 170, .25); background: rgba(255, 255, 255, .06);
+    color: inherit; font: inherit; font-size: 12px; cursor: pointer;
+  }
+  .isik i { width: 9px; height: 9px; border-radius: 50%; background: var(--r); box-shadow: 0 0 8px var(--r); }
+  .isik.kapali { opacity: .45; }
+  .isik.kapali i { background: #555; box-shadow: none; }
+  #yardim .kunye { margin-top: 10px; font-size: 11.5px; opacity: .65; }
+  #yardim a { color: #ffc98f; }
+  #yardimDugme { top: 14px; left: 14px; padding: 7px 12px; color: inherit; font: inherit; cursor: pointer; display: none; }
+  #yardim.gizli { display: none; }
+  #yardim.gizli ~ #yardimDugme { display: block; }
+  #kosu {
+    top: 14px; right: 14px; padding: 6px 12px; font-size: 12.5px; display: none;
+  }
+  #kosu.acik { display: block; }
+
+  #dokunmatik { display: none; }
+  body.dokunmatik #dokunmatik { display: block; }
+  body.dokunmatik #yardim { width: auto; max-width: calc(100vw - 28px); padding: 10px 12px; }
+  body.dokunmatik #yardim table, body.dokunmatik #yardim .alt { display: none; }
+  .tuslar { position: fixed; bottom: 16px; display: grid; gap: 8px; }
+  #yonTuslari { left: 14px; grid-template-columns: repeat(3, 54px); grid-template-rows: repeat(2, 54px); }
+  #hareketTuslari { right: 14px; grid-template-columns: repeat(2, 66px); }
+  .tuslar button {
+    border: 1px solid rgba(255, 214, 170, .25); border-radius: 14px; background: rgba(22, 10, 18, .55);
+    color: inherit; font: 600 13px system-ui, sans-serif; padding: 0; height: 54px; touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tuslar button.basili { background: rgba(255, 170, 100, .45); }
+  #yonTuslari .y { grid-column: 2; } #yonTuslari .sl { grid-column: 1; grid-row: 2; }
+  #yonTuslari .a { grid-column: 2; grid-row: 2; } #yonTuslari .sg { grid-column: 3; grid-row: 2; }
+  #hata { position: fixed; inset: 0; display: none; place-items: center; padding: 24px; text-align: center; }
+</style>
+</head>
+<body>
+<canvas id="sahne"></canvas>
+
+<div id="yardim" class="panel">
+  <h1>3B Dinozor Sahnesi</h1>
+  <p class="alt">C / OpenGL ödevinin tarayıcı sürümü</p>
+  <table>
+    <tr><td><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd></td><td>Yürü / dön</td></tr>
+    <tr><td><kbd>R</kbd></td><td>Koşmayı aç-kapat</td></tr>
+    <tr><td><kbd>Boşluk</kbd></td><td>Kükre</td></tr>
+    <tr><td><kbd>Z</kbd></td><td>Zıpla</td></tr>
+    <tr><td><kbd>Q</kbd><kbd>E</kbd></td><td>Başı çevir</td></tr>
+    <tr><td><kbd>T</kbd> <kbd>F</kbd></td><td>Kuyruğu / kolları salla</td></tr>
+    <tr><td><kbd>A</kbd><kbd>D</kbd> <kbd>W</kbd><kbd>S</kbd></td><td>Kamera (fareyle sürükle de)</td></tr>
+    <tr><td><kbd>1</kbd>–<kbd>4</kbd></td><td>Işıkları aç-kapat</td></tr>
+    <tr><td><kbd>H</kbd></td><td>Bu paneli gizle</td></tr>
+  </table>
+  <div class="isiklar">
+    <button class="isik" data-isik="1" style="--r:#ffb066"><i></i>1 Güneş</button>
+    <button class="isik" data-isik="2" style="--r:#ff4a26"><i></i>2 Yanardağ</button>
+    <button class="isik" data-isik="3" style="--r:#b49cd6"><i></i>3 Gökyüzü</button>
+    <button class="isik" data-isik="4" style="--r:#ff9a2e"><i></i>4 Lav gölü</button>
+  </div>
+  <div class="kunye"><a href="https://github.com/iremmizc/opengl-dinozor">Kaynak kod (GitHub)</a></div>
+</div>
+<button id="yardimDugme" class="panel">Tuşlar (H)</button>
+<div id="kosu" class="panel">Koşuyor</div>
+
+<div id="dokunmatik">
+  <div id="yonTuslari" class="tuslar">
+    <button class="y" data-yon="yukari">▲</button>
+    <button class="sl" data-yon="sol">◀</button>
+    <button class="a" data-yon="asagi">▼</button>
+    <button class="sg" data-yon="sag">▶</button>
+  </div>
+  <div id="hareketTuslari" class="tuslar">
+    <button data-tus=" ">Kükre</button>
+    <button data-tus="z">Zıpla</button>
+    <button data-tus="r">Koş</button>
+    <button data-tus="t">Kuyruk</button>
+    <button data-tus="f">Kollar</button>
+    <button data-tus="q">Baş</button>
+  </div>
+</div>
+
+<div id="hata">Bu tarayıcı WebGL desteklemiyor. Güncel bir Chrome, Edge, Firefox veya Safari ile deneyin.</div>
+
+<script src="gl1.js"></script>
+<script src="dinozor.js"></script>
+<script>
+"use strict";
+const tuval = document.getElementById('sahne');
+const yardim = document.getElementById('yardim');
+
+try {
+  glBaslat(tuval);
+  baslat();
+} catch (e) {
+  document.getElementById('hata').style.display = 'grid';
+  throw e;
+}
+
+function yenidenBoyutla() {
+  const oran = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.round(tuval.clientWidth * oran), h = Math.round(tuval.clientHeight * oran);
+  if (tuval.width !== w || tuval.height !== h) {
+    tuval.width = w;
+    tuval.height = h;
+  }
+  boyutlandir(w, h);
+}
+window.addEventListener('resize', yenidenBoyutla);
+yenidenBoyutla();
+
+/* Kosma ve isik durumunu panelde goster */
+durumGuncellendi = () => {
+  document.querySelectorAll('.isik').forEach(d => {
+    d.classList.toggle('kapali', !isikAcik[d.dataset.isik - 1]);
+  });
+  document.getElementById('kosu').classList.toggle('acik', !!kosuyor);
+  document.querySelectorAll('[data-tus="r"]').forEach(d => d.classList.toggle('basili', !!kosuyor));
+};
+durumGuncellendi();
+
+function yardimDegistir() { yardim.classList.toggle('gizli'); }
+document.getElementById('yardimDugme').onclick = yardimDegistir;
+document.querySelectorAll('.isik').forEach(d => {
+  d.onclick = () => { klavye(d.dataset.isik); klavyeBirak(d.dataset.isik); d.blur(); };
+});
+
+/* Klavye */
+const yonler = { ArrowUp: 'yukari', ArrowDown: 'asagi', ArrowLeft: 'sol', ArrowRight: 'sag' };
+window.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (yonler[e.key]) { yonAyarla(yonler[e.key], 1); e.preventDefault(); return; }
+  const k = e.key.toLocaleLowerCase('tr') === 'ı' ? 'i' : e.key.toLowerCase();
+  if (k === ' ') e.preventDefault();
+  if (e.repeat) return;
+  if (k === 'h') { yardimDegistir(); return; }
+  if (k.length === 1) klavye(k);
+});
+window.addEventListener('keyup', e => {
+  if (yonler[e.key]) { yonAyarla(yonler[e.key], 0); return; }
+  if (e.key.length === 1) klavyeBirak(e.key.toLowerCase());
+});
+window.addEventListener('blur', () => {
+  for (const y of Object.values(yonler)) yonAyarla(y, 0);
+  for (const k in tus) tus[k] = 0;
+});
+
+/* Fare veya parmakla surukleyince kamera doner, tekerlek yakinlastirir */
+let surukle = null;
+tuval.addEventListener('pointerdown', e => { surukle = e.clientX; tuval.setPointerCapture(e.pointerId); });
+tuval.addEventListener('pointermove', e => {
+  if (surukle === null) return;
+  kameraAci -= (e.clientX - surukle) * 0.3;
+  surukle = e.clientX;
+});
+tuval.addEventListener('pointerup', () => { surukle = null; });
+tuval.addEventListener('pointercancel', () => { surukle = null; });
+tuval.addEventListener('wheel', e => {
+  kameraUzaklik = sinirla(kameraUzaklik + e.deltaY * 0.01, 6, 24);
+  e.preventDefault();
+}, { passive: false });
+
+/* Dokunmatik ekran dugmeleri */
+if (window.matchMedia('(pointer: coarse)').matches) {
+  document.body.classList.add('dokunmatik');
+  kameraUzaklik = 14;
+}
+function basiliTut(d, bas, birak) {
+  d.addEventListener('pointerdown', e => { e.preventDefault(); d.classList.add('basili'); bas(); });
+  const bitir = () => { if (d.classList.contains('basili')) { d.classList.remove('basili'); birak(); } };
+  d.addEventListener('pointerup', bitir);
+  d.addEventListener('pointerleave', bitir);
+  d.addEventListener('pointercancel', bitir);
+}
+document.querySelectorAll('[data-yon]').forEach(d =>
+  basiliTut(d, () => yonAyarla(d.dataset.yon, 1), () => yonAyarla(d.dataset.yon, 0)));
+document.querySelectorAll('[data-tus]').forEach(d =>
+  basiliTut(d, () => klavye(d.dataset.tus), () => { klavyeBirak(d.dataset.tus); durumGuncellendi(); }));
+
+/* Ana dongu: gecen sureye gore guncelle, sonra ciz */
+let onceki = performance.now();
+function kare(simdi) {
+  const dt = Math.min(Math.max((simdi - onceki) / 1000, 0), 0.05);
+  onceki = simdi;
+  guncelle(dt);
+  ciz();
+  requestAnimationFrame(kare);
+}
+requestAnimationFrame(kare);
+</script>
+</body>
+</html>
