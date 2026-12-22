@@ -1,0 +1,11 @@
+# Ders sunumlari ve hazir kutuphaneler (telif sahiplerine ait)
+sunumlar/
+
+# Derlenmis dosyalar
+calistir/
+*.exe
+*.dll
+*.obj
+*.o
+*.pdb
+.vs/
