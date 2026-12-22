@@ -12,3 +12,6 @@ calistir/
 
 # Yerel ayarlar
 .claude/
+
+# Odev tanimi (yalnizca yerelde)
+odev_tanim.txt
