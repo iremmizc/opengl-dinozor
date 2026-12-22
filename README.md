@@ -2,7 +2,11 @@
 
 Yanardağlı bir gün batımı sahnesinde klavyeyle yönetilen, temel 3B şekillerden oluşan animasyonlu bir T-Rex. Bilgisayar Grafikleri dersi ödevi olarak hazırlandı.
 
-![Sahne](ekran/sahne.png)
+### 🦖 [Tarayıcıda oyna](https://iremmizc.github.io/opengl-dinozor/)
+
+Kurulum gerekmez; bilgisayarda klavyeyle, telefonda ekrandaki düğmelerle oynanır.
+
+[![Sahne](ekran/sahne.png)](https://iremmizc.github.io/opengl-dinozor/)
 
 ## Özellikler
 
@@ -50,3 +54,14 @@ gcc dinozor.c -o dinozor -lfreeglut -lopengl32 -lglu32
 ```sh
 gcc dinozor.c -o dinozor -lglut -lGLU -lGL -lm
 ```
+
+## Tarayıcı sürümü
+
+[`docs/`](docs) klasöründe bulunur ve GitHub Pages ile yayınlanır.
+
+- [`dinozor.js`](docs/dinozor.js): `dinozor.c` dosyasının JavaScript'e aktarılmış hâli; fonksiyon adları ve yapısı aynı.
+- [`gl1.js`](docs/gl1.js): eski OpenGL komutlarını (`glBegin`, `glRotatef`, `glLightfv`, `glutSolidSphere`, `glNewList`…) WebGL üzerinde çalıştıran küçük bir katman.
+
+Masaüstü sürümden farkları:
+- Işık hesabı köşe başına değil, piksel başına yapılır; bu yüzden görüntü biraz daha yumuşaktır.
+- Yanardağ parçacıkları her seferinde farklı rastgele değerler alır.
